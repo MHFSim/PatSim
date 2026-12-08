@@ -108,8 +108,15 @@
         AU.nb = buf;
       } catch (e) { AU.ctx = null; return; }
     }
-    if (AU.ctx.state === 'suspended' && !document.hidden) { try { AU.ctx.resume(); } catch (e) { /* egal */ } }
+    if (AU.ctx.state !== 'running' && !document.hidden) { try { AU.ctx.resume(); } catch (e) { /* egal */ } }
   }
+  // iPhone/iPad: Audio wird erst nach touchend/click wirklich freigegeben – stummen Puffer abspielen
+  function iosUnlock() {
+    auUnlock();
+    try { if (AU.ctx && !AU.iosOk) { const src = AU.ctx.createBufferSource(); src.buffer = AU.ctx.createBuffer(1, 1, 22050); src.connect(AU.ctx.destination); src.start(0); AU.iosOk = true; } } catch (e) { /* egal */ }
+  }
+  document.addEventListener('touchend', iosUnlock, { passive: true });
+  document.addEventListener('click', iosUnlock);
   function tone(f0, f1, dur, type, vol, delay, vibHz, vibAmt) {
     const c = AU.ctx, t0 = c.currentTime + (delay || 0);
     const o = c.createOscillator(), g = c.createGain();
@@ -446,7 +453,7 @@
       if (isPlaying()) S.paused = true;
       ptrs.clear();
       if (AU.ctx && AU.ctx.state === 'running') { try { AU.ctx.suspend(); } catch (e) { /* egal */ } }
-    } else if (AU.ctx && AU.ctx.state === 'suspended') { try { AU.ctx.resume(); } catch (e) { /* egal */ } }
+    } else if (AU.ctx && AU.ctx.state !== 'running') { try { AU.ctx.resume(); } catch (e) { /* egal */ } }
     lastFrame = 0;
   });
   window.addEventListener('blur', () => { if (isPlaying()) S.paused = true; ptrs.clear(); });
