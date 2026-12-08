@@ -680,11 +680,14 @@
     S.floaters.push({ text: '+' + n, x: x == null ? 140 : x, y: y == null ? 82 : y, t: 0 });
     play('coin');
   }
-  function toast(text, dur) { S.toast = { text: tx(text), t: 0, dur: dur || 2.2 }; }
+  // Lesezeit: Texte bleiben lange genug stehen (ca. 15 Zeichen pro Sekunde + Grundzeit)
+  const TEXT_SLOW = 1.6;
+  function readTime(text) { return 1.4 + 0.065 * String(text || '').length; }
+  function toast(text, dur) { text = tx(text); S.toast = { text, t: 0, dur: Math.max((dur || 2.2) * 1.5, readTime(text)) }; }
   function addBubble(who, text, life) {
     text = tx(text);
     for (let i = S.bubbles.length - 1; i >= 0; i--) if (S.bubbles[i].who === who) S.bubbles.splice(i, 1);
-    S.bubbles.push({ who, text, t: 0, life: life || 2 });
+    S.bubbles.push({ who, text, t: 0, life: Math.max((life || 2) * TEXT_SLOW, readTime(text)) });
     if (S.bubbles.length > 3) S.bubbles.shift();
   }
   let AX = 0, AY = 0;
@@ -1108,7 +1111,7 @@
     if (bt.bpose) S.baby.pose = bt.bpose;
     if (bt.snd) play(bt.snd);
     if (bt.on) { try { bt.on(); } catch (e) { fail('beat.on', e); } }
-    if (bt.text) addBubble(bt.who, bt.text, bt.dur + 0.2);
+    if (bt.text) { bt.dur = Math.max(bt.dur * TEXT_SLOW, readTime(tx(bt.text))); addBubble(bt.who, bt.text, bt.dur + 0.2); }
   }
   function updateCut(dt) {
     const c = S.cut;
@@ -1417,7 +1420,7 @@
         break;
       }
       case 'excuse': {
-        F.et += dt;
+        F.et += dt * 0.62; // Ausreden-Szenen langsamer abspielen, damit man die Texte lesen kann
         const st = F.ex.steps;
         while (F.si < st.length && st[F.si][0] <= F.et) { runStep(F, st[F.si]); F.si++; }
         const last = st.length ? st[st.length - 1][0] : 0;
