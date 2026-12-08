@@ -16,6 +16,6 @@ Neue Versionen einfach drüber installieren – der Spielstand bleibt erhalten.
 - `app/release.jks` – fester Signierschlüssel (nur für private Installation gedacht).
 
 ## iPhone / Web-App
-Jeder Push auf `main` stellt das Spiel auch auf GitHub Pages: **https://mhfsim.github.io/patsim/**
+Jeder Push auf `main` stellt das Spiel auch auf GitHub Pages: **https://mhfsim.github.io/PatSim/**
 Am iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Danach startet es wie eine App ohne Safari-Leiste.
 (Einmalig nötig: Settings → Pages → Source „GitHub Actions“.)
