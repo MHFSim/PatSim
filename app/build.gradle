@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'at.gleichschatz.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'at.gleichschatz.app'
+        minSdk 26
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    // Fester Schlüssel: spätere Versionen lassen sich einfach drüber installieren (Spielstand bleibt erhalten).
+    signingConfigs {
+        release {
+            storeFile file('release.jks')
+            storePassword 'gleichschatz'
+            keyAlias 'gleichschatz'
+            keyPassword 'gleichschatz'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Das Spiel liegt unkomprimiert schneller im Speicher
+    androidResources {
+        noCompress 'html'
+    }
+}

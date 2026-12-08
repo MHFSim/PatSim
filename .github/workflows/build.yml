@@ -1,0 +1,70 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Spiel bauen (web/src -> assets/index.html)
+        run: |
+          python3 web/build.py
+          cp web/dist/index.html app/src/main/assets/index.html
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build release APK
+        id: build
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Upload APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GleichSchatz-apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: GitHub Release mit APK
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk GleichSchatz.apk
+          gh release create "v1.0.${{ github.run_number }}" GleichSchatz.apk \
+            --title "Gleich, Schatz! 1.0.${{ github.run_number }}" \
+            --notes "APK aufs Handy laden und installieren. Spätere Versionen einfach drüber installieren, der Spielstand bleibt." \
+            --latest
+
+      # APK, Build-Log und Status auf den Branch "apk", damit sie leicht abrufbar sind
+      - name: Publish to branch apk
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/out
+          cp build.log /tmp/out/ 2>/dev/null || true
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/GleichSchatz.apk 2>/dev/null || true
+          echo "run=${{ github.run_number }} result=${{ steps.build.outcome }}" > /tmp/out/status.txt
+          cd /tmp/out
+          git init -q -b apk
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+            commit -q -m "Build ${{ github.run_number }}: ${{ steps.build.outcome }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" apk
